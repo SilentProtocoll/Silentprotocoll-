@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SILENT_PROTOCOL | Conexão Segura</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&family=Syncopate:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ==========================================
+           1. VARIÁVEIS E DEFINIÇÕES GERAIS
+           ========================================== */
+        :root {
+            --bg-deep: #050505;
+            --bg-sec: #0B0B0B;
+            --bg-dark-grey: #121212;
+            --bg-metallic: #1E1E1E;
+            --text-main: #FFFFFF;
+            --text-sec: #D9D9D9;
+            --red-neon: #FF2B2B;
+            --red-glow: #FF3D3D;
+            --red-dark: #8B0000;
+            --red-gradient: linear-gradient(135deg, #8B0000, #FF2B2B);
+            --glow-shadow: rgba(255, 43, 43, 0.35);
+            --glow-soft: rgba(255, 43, 43, 0.15);
+            --font-cinematic: 'Syncopate', sans-serif;
+            --font-tech: 'Space Grotesk', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        html, body {
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            font-family: var(--font-tech);
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        /* Scrollbar customizado */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-deep);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--red-dark);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--red-neon);
+        }
+
+        /* Efeitos Globais / Scanline / Grid */
+        .scanline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.25) 50%
+            ), linear-gradient(
+                90deg, 
+                rgba(255, 0, 0, 0.03), 
+                rgba(0, 255, 0, 0.01), 
+                rgba(0, 0, 255, 0.03)
+            );
+            background-size: 100% 4px, 6px 100%;
+            z-index: 999;
+            pointer-events: none;
+            opacity: 0.4;
+        }
+
+        .ambient-glow {
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, var(--glow-soft) 0%, rgba(5,5,5,0) 70%);
+            top: -200px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* ==========================================
+           2. COMPONENTES REUTILIZÁVEIS
+           ========================================== */
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        .glass-panel {
+            background: rgba(18, 18, 18, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 43, 43, 0.15);
+            border-radius: 8px;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .glass-panel:hover {
+            border-color: rgba(255, 43, 43, 0.35);
+            box-shadow: 0 0 20px var(--glow-soft);
+        }
+
+        .neon-text-glow {
+            text-shadow: 0 0 8px var(--glow-shadow);
+        }
+
+        /* Botão Premium */
+        .btn-premium {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--red-gradient);
+            color: var(--text-main);
+            font-family: var(--font-cinematic);
+            font-weight: 700;
+            font-size: 0.85rem;
+            letter-spacing: 2px;
+            padding: 18px 36px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(255, 43, 43, 0.3);
+            text-decoration: none;
+            width: 100%;
+        }
+
+        .btn-premium::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                90deg,
+                transparent,
+                rgba(255, 255, 255, 0.2),
+                transparent
+            );
+            transition: 0.5s;
+        }
+
+        .btn-premium:hover::before {
+            left: 100%;
+        }
+
+        .btn-premium:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 25px var(--red-glow);
+        }
+
+        .btn-premium:active {
+            transform: translateY(1px);
+        }
+
+        /* Badges */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 43, 43, 0.1);
+            border: 1px solid var(--red-neon);
+            color: var(--red-neon);
+            font-family: var(--font-cinematic);
+            font-size: 0.65rem;
+            letter-spacing: 2px;
+            padding: 6px 12px;
+            border-radius: 50px;
+            margin-bottom: 24px;
+        }
+
+        .badge-dot {
+            width: 6px;
+            height: 6px;
+            background-color: var(--red-neon);
+            border-radius: 50%;
+            animation: pulse-dot 1.5s infinite alternate;
+        }
+
+        @keyframes pulse-dot {
+            0% { opacity: 0.3; transform: scale(0.8); }
+            100% { opacity: 1; transform: scale(1.2); box-shadow: 0 0 8px var(--red-neon); }
+        }
+
+        /* ==========================================
+           3. CABEÇALHO (NAVIGATION)
+           ========================================== */
+        header {
+            padding: 30px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            position: relative;
+            z-index: 10;
+        }
+
+        .header-wrap {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .brand-logo {
+            font-family: var(--font-cinematic);
+            font-weight: 700;
+            font-size: 1.1rem;
+            letter-spacing: 4px;
+            color: var(--text-main);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-logo span {
+            color: var(--red-neon);
+        }
+
+        .server-status {
+            font-size: 0.75rem;
+            color: var(--text-sec);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--font-tech);
+            letter-spacing: 1px;
+        }
+
+        /* ==========================================
+           4. HERO SECTION
+           ========================================== */
+        .hero {
+            position: relative;
+            padding: 80px 0 100px 0;
+            z-index: 5;
+            text-align: center;
+        }
+
+        .hero-logo-large {
+            font-family: var(--font-cinematic);
+            font-size: clamp(2.5rem, 8vw, 6.5rem);
+            font-weight: 700;
+            letter-spacing: 12px;
+            line-height: 1;
+            margin-bottom: 20px;
+            color: var(--text-main);
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero-logo-large span {
+            color: transparent;
+            -webkit-text-stroke: 1px rgba(255, 255, 255, 0.3);
+        }
+
+        .hero-headline {
+            max-width: 800px;
+            margin: 0 auto 30px auto;
+            font-size: clamp(1.2rem, 3vw, 2.2rem);
+            font-family: var(--font-tech);
+            font-weight: 400;
+            line-height: 1.3;
+            letter-spacing: -0.5px;
+            color: var(--text-main);
+        }
+
+        .hero-headline strong {
+            font-weight: 700;
+            background: var(--red-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero-subtext {
+            max-width: 600px;
+            margin: 0 auto 40px auto;
+            color: var(--text-sec);
+            font-size: 1.05rem;
+            line-height: 1.6;
+        }
+
+        /* ==========================================
+           5. COUNTDOWN & CONVERSÃO
+           ========================================== */
+        .action-box {
+            max-width: 650px;
+            margin: 0 auto;
+            padding: 40px;
+            position: relative;
+        }
+
+        /* Countdown */
+        .countdown-title {
+            font-family: var(--font-cinematic);
+            font-size: 0.75rem;
+            letter-spacing: 3px;
+            color: var(--text-sec);
+            margin-bottom: 20px;
+            text-transform: uppercase;
+        }
+
+        .countdown-container {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 40px;
+        }
+
+        .countdown-item {
+            background: rgba(5, 5, 5, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 6px;
+            padding: 15px 5px;
+            text-align: center;
+        }
+
+        .countdown-number {
+            font-family: var(--font-cinematic);
+            font-size: clamp(1.2rem, 2.5vw, 2rem);
+            font-weight: 700;
+            color: var(--red-neon);
+            margin-bottom: 5px;
+        }
+
+        .countdown-label {
+            font-size: 0.6rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-sec);
+        }
+
+        /* Captura / Form */
+        .capture-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .input-group {
+            position: relative;
+        }
+
+        .input-group input {
+            width: 100%;
+            background: rgba(5, 5, 5, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            padding: 18px 20px;
+            color: var(--text-main);
+            font-family: var(--font-tech);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .input-group input:focus {
+            border-color: var(--red-neon);
+            box-shadow: 0 0 15px rgba(255, 43, 43, 0.15);
+        }
+
+        .form-disclaimer {
+            font-size: 0.75rem;
+            color: rgba(255, 255, 255, 0.4);
+            margin-top: 15px;
+            line-height: 1.4;
+        }
+
+        /* ==========================================
+           6. SEÇÃO CINEMÁTICA (ANONYMOUS / DECK)
+           ========================================== */
+        .cinematic-showcase {
+            padding: 100px 0;
+            background: linear-gradient(180deg, var(--bg-deep) 0%, var(--bg-sec) 50%, var(--bg-deep) 100%);
+            position: relative;
+        }
+
+        .grid-showcase {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 60px;
+            align-items: center;
+        }
+
+        @media (min-width: 992px) {
+            .grid-showcase {
+                grid-template-columns: 1.1fr 0.9fr;
+            }
+        }
+
+        /* Visual Hacker Cyberpunk */
+        .hacker-aesthetic {
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            aspect-ratio: 16/10;
+            background: #000;
+        }
+
+        .hacker-aesthetic img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.45;
+            filter: grayscale(100%) contrast(120%);
+            transition: transform 0.8s ease;
+        }
+
+        .hacker-aesthetic:hover img {
+            transform: scale(1.05);
+        }
+
+        .overlay-cinematic {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(360deg, var(--bg-deep) 10%, rgba(5,5,5,0.4) 50%, rgba(255,43,43,0.15) 100%);
+            z-index: 2;
+        }
+
+        /* Elementos UI Hacker adicionados por cima da imagem */
+        .hud-element {
+            position: absolute;
+            z-index: 3;
+            font-family: var(--font-tech);
+            color: var(--red-neon);
+            font-size: 0.65rem;
+            letter-spacing: 1px;
+            pointer-events: none;
+            opacity: 0.8;
+        }
+
+        .hud-top-left { top: 20px; left: 20px; border-left: 2px solid var(--red-neon); border-top: 2px solid var(--red-neon); padding: 5px 10px; }
+        .hud-bottom-right { bottom: 20px; right: 20px; border-right: 2px solid var(--red-neon); border-bottom: 2px solid var(--red-neon); padding: 5px 10px; }
+
+        /* Direita do showcase */
+        .content-showcase {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .section-title {
+            font-family: var(--font-cinematic);
+            font-size: clamp(1.5rem, 4vw, 2.2rem);
+            line-height: 1.2;
+            margin-bottom: 24px;
+            letter-spacing: -1px;
+        }
+
+        .section-title span {
+            display: block;
+            font-size: 0.85rem;
+            letter-spacing: 4px;
+            color: var(--red-neon);
+            margin-bottom: 10px;
+        }
+
+        .features-list {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .feature-card {
+            padding: 24px;
+            border-left: 3px solid var(--red-neon);
+        }
+
+        .feature-card h4 {
+            font-family: var(--font-tech);
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: var(--text-main);
+        }
+
+        .feature-card p {
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: var(--text-sec);
+        }
+
+        /* ==========================================
+           7. TERMINAL INTERATIVO (CONVENÇÃO DE CONVERSÃO)
+           ========================================== */
+        .terminal-section {
+            padding: 80px 0;
+            position: relative;
+        }
+
+        .terminal-box {
+            max-width: 800px;
+            margin: 0 auto;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        .terminal-header {
+            background-color: var(--bg-metallic);
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .terminal-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .terminal-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: rgba(255,255,255,0.15);
+        }
+
+        .terminal-dot.red { background-color: var(--red-neon); }
+
+        .terminal-title {
+            font-size: 0.7rem;
+            font-family: var(--font-cinematic);
+            letter-spacing: 2px;
+            color: rgba(255,255,255,0.5);
+        }
+
+        .terminal-body {
+            background-color: #030303;
+            padding: 24px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            color: #00FF66; /* Cor verde terminal clássica para o log ou vermelha para o protocolo */
+            min-height: 250px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+        }
+
+        .terminal-line {
+            margin-bottom: 8px;
+            opacity: 0;
+            transform: translateY(5px);
+            animation: terminal-feed 0.4s forwards;
+        }
+
+        .terminal-line.error {
+            color: var(--red-neon);
+        }
+
+        .terminal-line.success {
+            color: #00e5ff;
+        }
+
+        @keyframes terminal-feed {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ==========================================
+           8. DEPOIMENTOS / PROVAS SOCIAIS CRIPTOGRAFADAS
+           ========================================== */
+        .testimonials {
+            padding: 100px 0;
+            background: var(--bg-deep);
+        }
+
+        .testimonials-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 30px;
+            margin-top: 50px;
+        }
+
+        @media (min-width: 768px) {
+            .testimonials-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .testimonial-card {
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 220px;
+        }
+
+        .test-content {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: var(--text-sec);
+            font-style: italic;
+            margin-bottom: 24px;
+        }
+
+        .test-user {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .test-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid var(--red-neon);
+            background: var(--bg-metallic);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.8rem;
+            color: var(--red-neon);
+        }
+
+        .test-info h5 {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .test-info span {
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.4);
+        }
+
+        /* ==========================================
+           9. FOOTER
+           ========================================== */
+        footer {
+            background-color: var(--bg-sec);
+            padding: 60px 0 40px 0;
+            border-top: 1px solid rgba(255, 255, 255, 0.03);
+            font-size: 0.8rem;
+            color: rgba(255,255,255,0.4);
+        }
+
+        .footer-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+            text-align: center;
+        }
+
+        @media (min-width: 768px) {
+            .footer-grid {
+                flex-direction: row;
+                justify-content: space-between;
+                text-align: left;
+            }
+        }
+
+        .footer-disclaimer {
+            max-width: 600px;
+            line-height: 1.6;
+        }
+
+        .footer-logo {
+            font-family: var(--font-cinematic);
+            font-size: 1rem;
+            letter-spacing: 3px;
+            color: var(--text-main);
+            margin-bottom: 10px;
+        }
+
+        .footer-logo span {
+            color: var(--red-neon);
+        }
+
+        .footer-bottom {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.02);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        @media (min-width: 768px) {
+            .footer-bottom {
+                flex-direction: row;
+                justify-content: space-between;
+            }
+        }
+
+        .footer-bottom-links {
+            display: flex;
+            gap: 20px;
+        }
+
+        .footer-bottom-links a {
+            color: rgba(255,255,255,0.4);
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .footer-bottom-links a:hover {
+            color: var(--red-neon);
+        }
+
+        /* Animação suave de Scroll */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Efeito Scanline Global -->
+    <div class="scanline"></div>
+
+    <!-- 1. CABEÇALHO -->
+    <header>
+        <div class="container header-wrap">
+            <a href="#" class="brand-logo">
+                SILENT<span>_</span>PROTOCOL
+            </a>
+            <div class="server-status">
+                <span class="badge-dot"></span>
+                <span>CONEXÃO ENCRIPTADA [AES-256]</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 2. HERO SECTION -->
+    <section class="hero">
+        <div class="ambient-glow"></div>
+        <div class="container">
+            <div class="badge">
+                <span class="badge-dot"></span>
+                ACESSO RESTRITO A MEMBROS SELECIONADOS
+            </div>
+            
+            <h1 class="hero-logo-large">SILENT<span>_</span>P.</h1>
+            
+            <h2 class="hero-headline">
+                O sistema definitivo para criptografar, operar e <strong>proteger seu patrimônio</strong> fora do radar estatal.
+            </h2>
+            
+            <p class="hero-subtext">
+                O Protocolo Oculto foi desenvolvido para indivíduos de alta renda que exigem privacidade soberana e proteção contra arbitrariedades burocráticas. Inscreva-se para obter a sua chave de acesso.
+            </p>
+
+            <!-- Painel de Conversão e Countdown -->
+            <div class="glass-panel action-box reveal active">
+                <h3 class="countdown-title">O link de credenciamento expira em:</h3>
+                
+                <!-- Countdown -->
+                <div class="countdown-container">
+                    <div class="countdown-item">
+                        <div class="countdown-number" id="days">00</div>
+                        <div class="countdown-label">Dias</div>
+                    </div>
+                    <div class="countdown-item">
+                        <div class="countdown-number" id="hours">00</div>
+                        <div class="countdown-label">Horas</div>
+                    </div>
+                    <div class="countdown-item">
+                        <div class="countdown-number" id="minutes">14</div>
+                        <div class="countdown-label">Minutos</div>
+                    </div>
+                    <div class="countdown-item">
+                        <div class="countdown-number" id="seconds">59</div>
+                        <div class="countdown-label">Segundos</div>
+                    </div>
+                </div>
+
+                <!-- Formulário de Captura -->
+                <form class="capture-form" id="leadForm" onsubmit="handleFormSubmit(event)">
+                    <div class="input-group">
+                        <input type="email" id="userEmail" placeholder="Insira seu melhor e-mail criptografado" required>
+                    </div>
+                    <button type="submit" class="btn-premium">
+                        SOLICITAR CONVITE DE ACESSO
+                    </button>
+                </form>
+                
+                <p class="form-disclaimer">
+                    Privacidade total garantida. Suas informações são destruídas de nossos servidores temporários logo após a confirmação.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. SEÇÃO CINEMÁTICA (CONTEÚDO E IMAGEM ESTILO ANONYMOUS) -->
+    <section class="cinematic-showcase">
+        <div class="container grid-showcase">
+            <!-- Coluna Imagem Hacker Luxo -->
+            <div class="hacker-aesthetic reveal">
+                <!-- Overlay de gradação e elementos HUD por cima -->
+                <div class="overlay-cinematic"></div>
+                <div class="hud-element hud-top-left">SYS.STATUS: SECURE</div>
+                <div class="hud-element hud-bottom-right">ANONYMOUS_PROTOCOL_V1.02</div>
+                
+                <!-- Imagem conceitual com blending red/dark para emular identidade hacker A24 -->
+                <img src="https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?q=80&w=1920" alt="Cyber security protocol interface">
+            </div>
+
+            <!-- Coluna Proposta de Valor -->
+            <div class="content-showcase reveal">
+                <h2 class="section-title">
+                    <span>PILARE DE SOBERANIA</span>
+                    Blindagem Digital e Financeira Inviolável
+                </h2>
+                
+                <div class="features-list">
+                    <div class="glass-panel feature-card">
+                        <h4>Privacidade Financeira Incondicional</h4>
+                        <p>Oculte e gerencie seus ativos por meio de protocolos de roteamento que impossibilitam o rastreamento por órgãos centralizadores.</p>
+                    </div>
+
+                    <div class="glass-panel feature-card">
+                        <h4>Segurança de Nível Militar</h4>
+                        <p>Criptografia assimétrica de curva elíptica de última geração. Seus dados e chaves nunca tocam a nuvem pública.</p>
+                    </div>
+
+                    <div class="glass-panel feature-card">
+                        <h4>Acesso Exclusivo à Dark Pool</h4>
+                        <p>Liquidez e negociações diretas sem KYC, operando 100% à margem de restrições ou congelamentos judiciais.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. TERMINAL INTERATIVO (ENGAGEMENT TRIGGER) -->
+    <section class="terminal-section">
+        <div class="container">
+            <div class="terminal-box reveal">
+                <div class="terminal-header">
+                    <div class="terminal-dots">
+                        <div class="terminal-dot red"></div>
+                        <div class="terminal-dot"></div>
+                        <div class="terminal-dot"></div>
+                    </div>
+                    <div class="terminal-title">CONSOLE DE SEGURANÇA</div>
+                    <div></div>
+                </div>
+                <div class="terminal-body" id="terminalConsole">
+                    <div class="terminal-line">> Inicializando Silent Protocol Connection...</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. DEPOIMENTOS DE MEMBROS (CRIPTOGRAFADOS) -->
+    <section class="testimonials">
+        <div class="container">
+            <h2 class="section-title text-center" style="text-align: center;">
+                <span>CONFIDENCIALIDADE</span>
+                O que dizem os Operadores Ocultos
+            </h2>
+            
+            <div class="testimonials-grid">
+                <div class="glass-panel testimonial-card reveal">
+                    <p class="test-content">
+                        "Pela primeira vez em anos sinto que meu capital está totalmente protegido de regulações arbitrárias. O protocolo superou todas as expectativas de segurança."
+                    </p>
+                    <div class="test-user">
+                        <div class="test-avatar">O1</div>
+                        <div class="test-info">
+                            <h5>Operador #842</h5>
+                            <span>Verificado por Hash P2P</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-panel testimonial-card reveal">
+                    <p class="test-content">
+                        "A blindagem digital deles é implacável. Utilizo para transacionar internacionalmente sem qualquer burocracia estatal. Altamente recomendado."
+                    </p>
+                    <div class="test-user">
+                        <div class="test-avatar">O2</div>
+                        <div class="test-info">
+                            <h5>Operador #109</h5>
+                            <span>Verificado por Hash P2P</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-panel testimonial-card reveal">
+                    <p class="test-content">
+                        "O sistema de carteira oculta é de longe o mais inteligente do mercado. A tranquilidade de ser soberano financeiramente não tem preço."
+                    </p>
+                    <div class="test-user">
+                        <div class="test-avatar">O3</div>
+                        <div class="test-info">
+                            <h5>Operador #650</h5>
+                            <span>Verificado por Hash P2P</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. FOOTER -->
+    <footer>
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    <div class="footer-logo">
+                        SILENT<span>_</span>PROTOCOL
+                    </div>
+                    <p class="footer-disclaimer">
+                        Aviso de Responsabilidade: Os serviços oferecidos pelo Silent Protocol destinam-se exclusivamente à proteção e privacidade de dados pessoais legítimos. Não compactuamos nem facilitamos atividades ilícitas de qualquer natureza. Você é o único responsável pela custódia de suas chaves criptográficas.
+                    </p>
+                </div>
+            </div>
+            
+            <div class="footer-bottom">
+                <div>
+                    &copy; 2026 SILENT_PROTOCOL. Todos os direitos reservados.
+                </div>
+                <div class="footer-bottom-links">
+                    <a href="#">Termos de Uso</a>
+                    <a href="#">Política de Privacidade</a>
+                    <a href="#">Segurança P2P</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ==========================================
+       10. JAVASCRIPT DINÂMICO E INTERATIVO
+       ========================================== -->
+    <script>
+        // 1. ANIMAÇÃO DE REVELAÇÃO AO FAZER SCROLL (REVEAL ON SCROLL)
+        const revealElements = document.querySelectorAll('.reveal');
+        
+        const checkReveal = () => {
+            const triggerBottom = window.innerHeight * 0.85;
+            
+            revealElements.forEach(el => {
+                const elementTop = el.getBoundingClientRect().top;
+                if (elementTop < triggerBottom) {
+                    el.classList.add('active');
+                }
+            });
+        };
+
+        window.addEventListener('scroll', checkReveal);
+        window.addEventListener('load', checkReveal);
+
+        // 2. SISTEMA DE COUNTDOWN COM PERSISTÊNCIA NO LOCALSTORAGE
+        const initCountdown = () => {
+            const COUNTDOWN_TIME = 15 * 60 * 1000; // 15 minutos em milissegundos
+            let endTime = localStorage.getItem('silent_countdown_end');
+
+            if (!endTime) {
+                endTime = Date.now() + COUNTDOWN_TIME;
+                localStorage.setItem('silent_countdown_end', endTime);
+            }
+
+            const updateTimer = () => {
+                const now = Date.now();
+                let difference = endTime - now;
+
+                if (difference <= 0) {
+                    // Reinicia para manter a urgência constante se o usuário permanecer ou atualizar
+                    difference = COUNTDOWN_TIME;
+                    endTime = Date.now() + COUNTDOWN_TIME;
+                    localStorage.setItem('silent_countdown_end', endTime);
+                }
+
+                const minutes = Math.floor((difference % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((difference % (1000 * 60)) / 1000);
+
+                document.getElementById('minutes').innerText = String(minutes).padStart(2, '0');
+                document.getElementById('seconds').innerText = String(seconds).padStart(2, '0');
+            };
+
+            updateTimer();
+            setInterval(updateTimer, 1000);
+        };
+
+        initCountdown();
+
+        // 3. ANIMAÇÃO INTERATIVA DO TERMINAL HACKER
+        const terminalLines = [
+            { text: "> Conectando com o servidor descentralizado em Genebra...", type: 'normal' },
+            { text: "> Bypass de geoblock institucional completo.", type: 'normal' },
+            { text: "> Chaves criptográficas de 4096-bits prontas para geração.", type: 'normal' },
+            { text: "> STATUS: CANAL INTEGRALMENTE ANÔNIMO.", type: 'success' },
+            { text: "> ALERTA: Restam apenas 7 convites para sua região.", type: 'error' },
+            { text: "> Aguardando inserção de e-mail do operador...", type: 'normal' }
+        ];
+
+        const consoleContainer = document.getElementById('terminalConsole');
+        let currentLine = 1;
+
+        const renderTerminal = () => {
+            if (currentLine < terminalLines.length) {
+                const lineData = terminalLines[currentLine];
+                const lineElement = document.createElement('div');
+                lineElement.className = `terminal-line ${lineData.type}`;
+                lineElement.innerText = lineData.text;
+                
+                consoleContainer.appendChild(lineElement);
+                currentLine++;
+                
+                // Autoscroll para baixo no console
+                consoleContainer.scrollTop = consoleContainer.scrollHeight;
+                
+                setTimeout(renderTerminal, 1800);
+            }
+        };
+
+        // Inicia a renderização progressiva do terminal
+        setTimeout(renderTerminal, 1500);
+
+        // 4. SUBMISSÃO DE CONVITE (AÇÃO PERSUASIVA)
+        function handleFormSubmit(event) {
+            event.preventDefault();
+            const email = document.getElementById('userEmail').value;
+            
+            // Simulação de alteração no terminal com o e-mail do lead
+            const customLine = document.createElement('div');
+            customLine.className = 'terminal-line success';
+            customLine.innerText = `> OPERADOR REGISTRADO: [${email}]`;
+            consoleContainer.appendChild(customLine);
+            
+            const processLine = document.createElement('div');
+            processLine.className = 'terminal-line';
+            processLine.innerText = `> Enviando chave privada temporária... Verifique sua caixa de entrada.`;
+            consoleContainer.appendChild(processLine);
+            
+            consoleContainer.scrollTop = consoleContainer.scrollHeight;
+
+            alert('CHAVE DE ACESSO SOLICITADA!\nAs instruções confidenciais foram enviadas para o endereço inserido.');
+            document.getElementById('leadForm').reset();
+        }
+    </script>
+</body>
+</html>
